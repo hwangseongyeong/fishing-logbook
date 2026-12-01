@@ -54,6 +54,19 @@ allOpen {
     annotation("jakarta.persistence.Embeddable")
 }
 
+// 프론트 빌드 결과(frontend/dist)가 있으면 Spring static 으로 포함 → 서버 하나로 배포.
+// 프론트 빌드: `cd frontend && npm run build` (또는 ./gradlew buildFrontend)
+val buildFrontend by tasks.registering(Exec::class) {
+    group = "build"
+    description = "frontend 를 npm 으로 빌드 (frontend/dist)"
+    workingDir = file("frontend")
+    commandLine("sh", "-c", "npm ci && npm run build")
+}
+
+tasks.processResources {
+    from("frontend/dist") { into("static") }
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
 }

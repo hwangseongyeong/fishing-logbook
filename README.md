@@ -106,8 +106,35 @@ curl -s -X POST localhost:8080/api/trips \
 curl -s localhost:8080/api/stats/me -H "Authorization: Bearer $TOKEN"
 ```
 
-## 다음 단계 (Phase 2+)
+## 프론트엔드 (`frontend/`)
+모바일 우선 PWA — React 19 + TypeScript + Vite, TanStack Query, React Router, Tailwind v4.
+
+### 개발
+```bash
+./gradlew bootRun                 # 백엔드 :8080
+cd frontend && npm install && npm run dev   # 프론트 :5173 (/api·/uploads 는 8080 으로 프록시 → CORS 불필요)
+```
+- 폰에서 확인: 같은 Wi-Fi에서 `http://<PC IP>:5173`. 단, **현재 위치는 https 또는 localhost 에서만 동작**하므로
+  폰에서 위치까지 보려면 터널(ngrok 등)이나 https 개발 서버가 필요.
+
+### 배포 (서버 하나로)
+```bash
+cd frontend && npm run build      # → frontend/dist
+cd .. && ./gradlew bootJar        # processResources 가 dist 를 static/ 으로 포함
+```
+- `SpaController`가 `/`, `/login`, `/trips/**` 를 `index.html` 로 넘김. 인증은 `/api/**` 에서만.
+
+### 화면 (1차)
+| 경로 | 화면 |
+|---|---|
+| `/login` | 로그인 / 회원가입 |
+| `/` | 내 조행 목록 + 통계 |
+| `/trips/new` | 조행 등록 — 현재 위치, 조과별 사진(업로드 전 1600px로 축소), 공개 범위 |
+| `/trips/:id` | 상세 — 서버가 자동으로 채운 날씨·수온·바람·파고·물때 표시, 삭제 |
+
+## 다음 단계
+- 프론트: 주변 포인트 지도(카카오맵) → 피드·프로필·팔로우·좋아요·댓글 → 조행 수정
+- 인증: refresh token (현재 JWT 24h 만료 시 다시 로그인)
 - 위치: geohash 또는 PostGIS로 "내 주변 포인트" 검색
-- 날씨/물때: 기상청·국립해양조사원(바다누리) API 자동 채움
-- 커뮤니티: 공개(PUBLIC) 조행 피드, 댓글/좋아요/팔로우, 포인트별 조황 집계
 - 사진 저장: 로컬 → S3 + CDN
+- 테스트 보강 (현재 조석만 있음)

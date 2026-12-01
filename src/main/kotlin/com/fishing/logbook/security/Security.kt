@@ -85,7 +85,9 @@ class SecurityConfig(
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it.requestMatchers("/api/auth/**", "/h2-console/**", "/uploads/**").permitAll()
-                it.anyRequest().authenticated()
+                it.requestMatchers("/api/**").authenticated()
+                // 그 외(프론트 정적 파일·SPA 라우트 /login, /trips/1 …)는 공개. 인증은 API에서만.
+                it.anyRequest().permitAll()
             }
             .headers { it.frameOptions { f -> f.disable() } } // h2-console
             .exceptionHandling {

@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sea-50: #f0f7fb;
+  --color-sea-100: #d9ebf5;
+  --color-sea-500: #1f7aa8;
+  --color-sea-700: #0e4a6e;
+  --color-sea-900: #082c42;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* components 레이어: Tailwind 유틸리티(w-20 등)가 덮어쓸 수 있게 */
+@layer components {
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-sea-500 focus:ring-2 focus:ring-sea-100;
+  }
+
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-600;
+  }
+
+  .btn-primary {
+    @apply w-full rounded-lg bg-sea-700 py-3 text-base font-semibold text-white active:bg-sea-900 disabled:opacity-50;
+  }
+
+  .card {
+    @apply rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200;
+  }
+}
