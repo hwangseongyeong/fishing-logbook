@@ -2,7 +2,7 @@ package com.fishing.logbook.tide
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fishing.logbook.map.GeoUtil
+import com.fishing.logbook.geo.GeoUtil
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.ClassPathResource

@@ -1,4 +1,4 @@
-package com.fishing.logbook.map
+package com.fishing.logbook.geo
 
 import kotlin.math.atan2
 import kotlin.math.cos

@@ -1,6 +1,7 @@
 package com.fishing.logbook.map
 
 import com.fishing.logbook.domain.Visibility
+import com.fishing.logbook.geo.GeoUtil
 import com.fishing.logbook.repository.TripRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

@@ -1,15 +1,28 @@
-# 낚시 로그북 (Fishing Logbook) — Phase 1 MVP
+# 낚시 로그북 (Fishing Logbook)
 
 내 조행을 기록하는 로그북. 이후 공개 조행이 커뮤니티/포인트 지도로 확장됩니다.
 
 ## 스택
-- Kotlin + Spring Boot 3.3
-- Spring Data JPA, Spring Security + JWT
-- H2(기본, 즉시 실행) / PostgreSQL(프로필 전환)
+- 백엔드: Kotlin + Spring Boot 3.3, Spring Data JPA, Spring Security + JWT, H2(기본) / PostgreSQL(프로필 전환)
+- 프론트: React 19 + TypeScript + Vite (PWA)
+
+## 구조
+```
+fishing-logbook/
+├─ settings.gradle.kts / build.gradle.kts   # Gradle 멀티모듈 루트 (공통 설정)
+├─ backend/
+│  ├─ logbook-api/       # Spring Boot 실행 모듈: 컨트롤러·서비스·보안(JWT)·application.yml
+│  ├─ logbook-domain/    # JPA 엔티티·리포지토리
+│  ├─ logbook-external/  # 외부 연동: Open-Meteo(날씨·바람·파고), 국립해양조사원 조석(물때)
+│  └─ logbook-common/    # 순수 Kotlin 유틸 (GeoUtil)
+└─ frontend/             # React PWA (npm, Gradle 밖)
+```
+의존 방향: `logbook-api → domain · external · common`, `logbook-external → common`.
+비밀 설정은 `backend/logbook-api/src/main/resources/application-local.yml`(gitignore)에 둡니다.
 
 ## 실행
 ```bash
-./gradlew bootRun
+./gradlew :logbook-api:bootRun   # 작업 디렉터리는 레포 루트 (./data, ./uploads 위치 유지)
 # → http://localhost:8080
 # H2 콘솔: http://localhost:8080/h2-console (JDBC URL: jdbc:h2:file:./data/logbook)
 # 데이터는 ./data/logbook.mv.db 에 유지됩니다.
@@ -17,7 +30,7 @@
 
 PostgreSQL로 실행:
 ```bash
-SPRING_PROFILES_ACTIVE=postgres ./gradlew bootRun
+SPRING_PROFILES_ACTIVE=postgres ./gradlew :logbook-api:bootRun
 ```
 
 ## API 요약
@@ -53,14 +66,14 @@ SPRING_PROFILES_ACTIVE=postgres ./gradlew bootRun
     - data.go.kr `tideFcstHghLw` API, 좌표 → 가장 가까운 조위관측소(62개소) 자동 선택
     - 고조/저조 시각으로 들물/날물 판정 → `tideInfo` 예) `"들물 · 다음 고조 18:50 (통영 기준)"`
     - **공공데이터포털 서비스키 필요**: 환경변수 `KHOA_SERVICE_KEY` (미설정 시 물때만 생략, 나머지는 정상)
-    - 관측소 목록: `resources/khoa-tide-stations.json` (공식 "조위관측소 운영현황"으로 갱신 가능)
+    - 관측소 목록: `backend/logbook-external/src/main/resources/khoa-tide-stations.json` (공식 "조위관측소 운영현황"으로 갱신 가능)
   - `OpenMeteoProvider` + `KhoaTideProvider`를 **`CompositeEnvironmentDataProvider`(@Primary)**가 병합
   - 테스트용 `StubEnvironmentDataProvider`(외부 호출 없음)도 유지
 
 #### KHOA 조석 활성화
 ```bash
 export KHOA_SERVICE_KEY="공공데이터포털에서 발급받은 키"
-./gradlew bootRun
+./gradlew :logbook-api:bootRun
 # → 좌표가 있는 조행 등록 시 tideInfo 자동 채움
 ```
 - **지도 검색**: `/api/map/nearby`는 바운딩 박스로 1차 조회 후 Haversine으로 반경을 정밀 필터링하고 거리순 정렬.
@@ -111,7 +124,7 @@ curl -s localhost:8080/api/stats/me -H "Authorization: Bearer $TOKEN"
 
 ### 개발
 ```bash
-./gradlew bootRun                 # 백엔드 :8080
+./gradlew :logbook-api:bootRun      # 백엔드 :8080
 cd frontend && npm install && npm run dev   # 프론트 :5173 (/api·/uploads 는 8080 으로 프록시 → CORS 불필요)
 ```
 - 폰에서 확인: 같은 Wi-Fi에서 `http://<PC IP>:5173`. 단, **현재 위치는 https 또는 localhost 에서만 동작**하므로
@@ -120,7 +133,7 @@ cd frontend && npm install && npm run dev   # 프론트 :5173 (/api·/uploads �
 ### 배포 (서버 하나로)
 ```bash
 cd frontend && npm run build      # → frontend/dist
-cd .. && ./gradlew bootJar        # processResources 가 dist 를 static/ 으로 포함
+cd .. && ./gradlew :logbook-api:bootJar   # dist 를 static/ 으로 포함 → backend/logbook-api/build/libs/
 ```
 - `SpaController`가 `/`, `/login`, `/trips/**` 를 `index.html` 로 넘김. 인증은 `/api/**` 에서만.
 
