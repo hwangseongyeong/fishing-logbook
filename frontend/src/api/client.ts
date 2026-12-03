@@ -1,4 +1,4 @@
-import type { StatsResponse, TokenResponse, TripRequest, TripResponse } from './types'
+import type { NearbyPoint, SpotSummary, StatsResponse, TokenResponse, TripRequest, TripResponse } from './types'
 
 const TOKEN_KEY = 'logbook.auth'
 
@@ -79,6 +79,12 @@ export const api = {
   createTrip: (req: TripRequest) => request<TripResponse>('/api/trips', { method: 'POST', body: json(req) }),
   deleteTrip: (id: number) => request<void>(`/api/trips/${id}`, { method: 'DELETE' }),
   myStats: () => request<StatsResponse>('/api/stats/me'),
+
+  nearby: (lat: number, lng: number, radiusKm: number, limit = 200) =>
+    request<NearbyPoint[]>(
+      `/api/map/nearby?lat=${lat}&lng=${lng}&radiusKm=${radiusKm}&limit=${limit}`,
+    ),
+  spots: () => request<SpotSummary[]>('/api/spots'),
 
   upload: (file: Blob, filename: string) => {
     const form = new FormData()

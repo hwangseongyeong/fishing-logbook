@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
-/** 모바일 우선: 상단 바 + 본문 + 하단 탭. 지도·피드 탭은 다음 단계에서 추가. */
+/** 모바일 우선: 상단 바 + 본문 + 하단 탭. 피드 탭은 다음 단계에서 추가. */
 export default function Layout() {
   const { auth, logout } = useAuth()
 
@@ -27,6 +27,9 @@ export default function Layout() {
       <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-lg border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <NavLink to="/" end className={tab}>
           <span className="text-xl">📒</span>내 조행
+        </NavLink>
+        <NavLink to="/map" className={tab}>
+          <span className="text-xl">🗺️</span>지도
         </NavLink>
         <NavLink to="/trips/new" className={tab}>
           <span className="text-xl">➕</span>기록하기

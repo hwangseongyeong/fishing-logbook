@@ -111,6 +111,8 @@ class FeedService(
 data class SpotSummary(
     val latitude: Double,
     val longitude: Double,
+    /** 이 격자에서 가장 많이 쓰인 장소명 (모두 비어 있으면 null) */
+    val placeName: String?,
     val tripCount: Int,
     val totalCatchCount: Int,
     val topSpecies: List<SpeciesTally>,
@@ -134,6 +136,9 @@ class SpotService(private val feedTripRepository: FeedTripRepository) {
                 SpotSummary(
                     latitude = trips.map { it.latitude!! }.average().round2(),
                     longitude = trips.map { it.longitude!! }.average().round2(),
+                    placeName = trips.mapNotNull { it.placeName?.trim()?.takeIf(String::isNotEmpty) }
+                        .groupingBy { it }.eachCount()
+                        .maxByOrNull { it.value }?.key,
                     tripCount = trips.size,
                     totalCatchCount = speciesCount.values.sum(),
                     topSpecies = speciesCount.entries

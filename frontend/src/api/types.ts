@@ -58,3 +58,26 @@ export interface StatsResponse {
   totalTrips: number
   bySpecies: { species: string; total: number }[]
 }
+
+/** /api/map/nearby — 반경 안 공개 조행 (거리순) */
+export interface NearbyPoint {
+  tripId: number
+  title: string
+  placeName: string | null
+  latitude: number
+  longitude: number
+  distanceKm: number
+  topSpecies: string[]
+  totalCatchCount: number
+}
+
+/** /api/spots — 약 1km 격자로 묶은 포인트별 조황 */
+export interface SpotSummary {
+  latitude: number
+  longitude: number
+  /** 이 포인트에서 가장 많이 쓰인 장소명 */
+  placeName: string | null
+  tripCount: number
+  totalCatchCount: number
+  topSpecies: { species: string; count: number }[]
+}
