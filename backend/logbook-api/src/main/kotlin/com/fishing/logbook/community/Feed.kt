@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -30,6 +31,8 @@ data class FeedItem(
     val longitude: Double?,
     val topSpecies: List<String>,
     val totalCatchCount: Int,
+    /** 첫 번째 조과 사진 (없으면 null) */
+    val thumbnailUrl: String?,
     val likeCount: Long,
     val commentCount: Long,
     val likedByMe: Boolean,
@@ -71,6 +74,15 @@ class FeedService(
         return toPagedFeed(me, result, page, size)
     }
 
+    /** 특정 사용자의 공개 조행 (프로필 화면) */
+    @Transactional(readOnly = true)
+    fun userFeed(me: Long, userId: Long, page: Int, size: Int): PagedFeed {
+        val result = feedTripRepository.findByVisibilityAndUserIdInOrderByFishedAtDesc(
+            Visibility.PUBLIC, listOf(userId), PageRequest.of(page, size),
+        )
+        return toPagedFeed(me, result, page, size)
+    }
+
     private fun toPagedFeed(me: Long, result: Page<Trip>, page: Int, size: Int): PagedFeed {
         val trips = result.content
         val tripIds = trips.mapNotNull { it.id }
@@ -97,6 +109,7 @@ class FeedService(
                 longitude = t.longitude,
                 topSpecies = t.catches.map { it.species }.distinct().take(3),
                 totalCatchCount = t.catches.sumOf { it.count },
+                thumbnailUrl = t.catches.firstNotNullOfOrNull { it.photoUrl },
                 likeCount = likeCounts[t.id] ?: 0,
                 commentCount = commentCounts[t.id] ?: 0,
                 likedByMe = t.id in likedByMe,
@@ -178,6 +191,14 @@ class FeedController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): PagedFeed = feedService.followingFeed(CurrentUser.id(), page, size)
+
+    /** 특정 사용자의 공개 조행 */
+    @GetMapping("/users/{id}/trips")
+    fun userTrips(
+        @PathVariable id: Long,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): PagedFeed = feedService.userFeed(CurrentUser.id(), id, page, size)
 
     /** 포인트별 조황 집계 */
     @GetMapping("/spots")

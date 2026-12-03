@@ -46,7 +46,7 @@ SPRING_PROFILES_ACTIVE=postgres ./gradlew :logbook-api:bootRun
 |---|---|---|
 | POST | `/api/trips` | 조행 등록(조과 포함) |
 | GET | `/api/trips` | 내 조행 목록 |
-| GET | `/api/trips/{id}` | 조행 상세 |
+| GET | `/api/trips/{id}` | 조행 상세 (내 것 또는 공개 조행, 상세에만 `social`: 좋아요·댓글 수) |
 | PUT | `/api/trips/{id}` | 조행 수정 |
 | DELETE | `/api/trips/{id}` | 조행 삭제 |
 | GET | `/api/stats/me` | 내 통계(총 출조수, 어종별 마릿수) |
@@ -84,10 +84,11 @@ export KHOA_SERVICE_KEY="공공데이터포털에서 발급받은 키"
 | GET | `/api/feed` | 전체 최신 공개 조행 피드 `?page=0&size=20` |
 | GET | `/api/feed/following` | 내가 팔로우하는 사용자들의 공개 조행 피드 |
 | GET | `/api/spots` | 포인트별 조황 집계 `?minTripCount=1` |
-| GET | `/api/users/{id}` | 사용자 프로필(조행/팔로워/팔로잉 수) |
+| GET | `/api/users/{id}` | 사용자 프로필(조행/팔로워/팔로잉 수, 남의 프로필은 공개 조행 수만) |
+| GET | `/api/users/{id}/trips` | 사용자의 공개 조행 `?page=0&size=20` |
 | POST/DELETE | `/api/users/{id}/follow` | 팔로우 / 언팔로우 |
-| POST/DELETE | `/api/trips/{id}/like` | 좋아요 / 취소 |
-| GET/POST | `/api/trips/{id}/comments` | 댓글 목록 / 작성 |
+| POST/DELETE | `/api/trips/{id}/like` | 좋아요 / 취소 (내 것 또는 공개 조행만, 아니면 404) |
+| GET/POST | `/api/trips/{id}/comments` | 댓글 목록 / 작성 (내 것 또는 공개 조행만, 아니면 404) |
 | DELETE | `/api/comments/{id}` | 댓글 삭제(본인만) |
 
 - **피드**: 공개(PUBLIC) 조행만 노출. 좋아요/댓글 수·작성자·내가 좋아요했는지를 배치 조회(N+1 방지)로 함께 내려줌.

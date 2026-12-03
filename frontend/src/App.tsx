@@ -7,6 +7,8 @@ import TripListPage from './pages/TripListPage'
 import TripNewPage from './pages/TripNewPage'
 import TripDetailPage from './pages/TripDetailPage'
 import MapPage from './pages/MapPage'
+import FeedPage from './pages/FeedPage'
+import UserPage from './pages/UserPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { auth } = useAuth()
@@ -29,7 +31,9 @@ export default function App() {
         <Route index element={<TripListPage />} />
         <Route path="trips/new" element={<TripNewPage />} />
         <Route path="trips/:id" element={<TripDetailPage />} />
+        <Route path="feed" element={<FeedPage />} />
         <Route path="map" element={<MapPage />} />
+        <Route path="users/:id" element={<UserPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

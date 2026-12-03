@@ -4,6 +4,8 @@ import com.fishing.logbook.domain.Catch
 import com.fishing.logbook.domain.Trip
 import com.fishing.logbook.domain.Visibility
 import com.fishing.logbook.environment.EnvironmentDataProvider
+import com.fishing.logbook.repository.CommentRepository
+import com.fishing.logbook.repository.TripLikeRepository
 import com.fishing.logbook.repository.TripRepository
 import com.fishing.logbook.repository.UserRepository
 import com.fishing.logbook.security.CurrentUser
@@ -39,8 +41,17 @@ data class TripRequest(
     val catches: List<CatchDto> = emptyList(),
 )
 
+/** 상세 조회에서만 채우는 좋아요 · 댓글 정보 */
+data class TripSocial(
+    val likeCount: Long,
+    val commentCount: Long,
+    val likedByMe: Boolean,
+)
+
 data class TripResponse(
     val id: Long,
+    val authorId: Long,
+    val authorNickname: String,
     val title: String,
     val fishedAt: LocalDateTime,
     val placeName: String?,
@@ -59,10 +70,14 @@ data class TripResponse(
     val gears: List<String>,
     val catches: List<CatchDto>,
     val totalCatchCount: Int,
+    /** 목록·등록·수정 응답에서는 null, 상세(GET /api/trips/{id})에서만 채움 */
+    val social: TripSocial? = null,
 ) {
     companion object {
         fun from(t: Trip) = TripResponse(
             id = t.id!!,
+            authorId = t.user.id!!,
+            authorNickname = t.user.nickname,
             title = t.title,
             fishedAt = t.fishedAt,
             placeName = t.placeName,
@@ -101,6 +116,8 @@ class TripService(
     private val tripRepository: TripRepository,
     private val userRepository: UserRepository,
     private val environmentDataProvider: EnvironmentDataProvider,
+    private val tripLikeRepository: TripLikeRepository,
+    private val commentRepository: CommentRepository,
 ) {
     @Transactional
     fun create(userId: Long, req: TripRequest): TripResponse {
@@ -140,9 +157,20 @@ class TripService(
     fun list(userId: Long): List<TripResponse> =
         tripRepository.findByUserIdOrderByFishedAtDesc(userId).map { TripResponse.from(it) }
 
+    /** 내 조행이거나 공개 조행이면 조회 가능. 남의 비공개 조행은 존재 여부도 드러내지 않도록 404 */
     @Transactional(readOnly = true)
-    fun get(userId: Long, tripId: Long): TripResponse =
-        TripResponse.from(findOwned(userId, tripId))
+    fun get(userId: Long, tripId: Long): TripResponse {
+        val trip = tripRepository.findById(tripId).orElse(null)
+            ?.takeIf { it.user.id == userId || it.visibility == Visibility.PUBLIC }
+            ?: throw NoSuchElementException("조행을 찾을 수 없습니다")
+        return TripResponse.from(trip).copy(
+            social = TripSocial(
+                likeCount = tripLikeRepository.countByTripId(tripId),
+                commentCount = commentRepository.countByTripId(tripId),
+                likedByMe = tripLikeRepository.existsByUserIdAndTripId(userId, tripId),
+            ),
+        )
+    }
 
     @Transactional
     fun update(userId: Long, tripId: Long, req: TripRequest): TripResponse {

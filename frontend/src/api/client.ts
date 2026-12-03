@@ -1,4 +1,15 @@
-import type { NearbyPoint, SpotSummary, StatsResponse, TokenResponse, TripRequest, TripResponse } from './types'
+import type {
+  CommentResponse,
+  LikeResult,
+  NearbyPoint,
+  PagedFeed,
+  SpotSummary,
+  StatsResponse,
+  TokenResponse,
+  TripRequest,
+  TripResponse,
+  UserProfile,
+} from './types'
 
 const TOKEN_KEY = 'logbook.auth'
 
@@ -85,6 +96,21 @@ export const api = {
       `/api/map/nearby?lat=${lat}&lng=${lng}&radiusKm=${radiusKm}&limit=${limit}`,
     ),
   spots: () => request<SpotSummary[]>('/api/spots'),
+
+  feed: (scope: 'all' | 'following', page: number, size = 20) =>
+    request<PagedFeed>(`/api/feed${scope === 'following' ? '/following' : ''}?page=${page}&size=${size}`),
+  userTrips: (userId: number, page: number, size = 20) =>
+    request<PagedFeed>(`/api/users/${userId}/trips?page=${page}&size=${size}`),
+  user: (userId: number) => request<UserProfile>(`/api/users/${userId}`),
+  follow: (userId: number) => request<void>(`/api/users/${userId}/follow`, { method: 'POST' }),
+  unfollow: (userId: number) => request<void>(`/api/users/${userId}/follow`, { method: 'DELETE' }),
+
+  like: (tripId: number) => request<LikeResult>(`/api/trips/${tripId}/like`, { method: 'POST' }),
+  unlike: (tripId: number) => request<LikeResult>(`/api/trips/${tripId}/like`, { method: 'DELETE' }),
+  comments: (tripId: number) => request<CommentResponse[]>(`/api/trips/${tripId}/comments`),
+  addComment: (tripId: number, content: string) =>
+    request<CommentResponse>(`/api/trips/${tripId}/comments`, { method: 'POST', body: json({ content }) }),
+  deleteComment: (commentId: number) => request<void>(`/api/comments/${commentId}`, { method: 'DELETE' }),
 
   upload: (file: Blob, filename: string) => {
     const form = new FormData()

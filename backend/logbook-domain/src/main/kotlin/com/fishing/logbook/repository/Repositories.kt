@@ -15,6 +15,8 @@ interface UserRepository : JpaRepository<User, Long> {
 interface TripRepository : JpaRepository<Trip, Long> {
     fun findByUserIdOrderByFishedAtDesc(userId: Long): List<Trip>
     fun findByIdAndUserId(id: Long, userId: Long): Trip?
+    fun countByUserId(userId: Long): Long
+    fun countByUserIdAndVisibility(userId: Long, visibility: Visibility): Long
 
     @Query(
         """

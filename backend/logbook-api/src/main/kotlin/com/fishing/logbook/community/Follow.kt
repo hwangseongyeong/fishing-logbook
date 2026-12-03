@@ -1,6 +1,7 @@
 package com.fishing.logbook.community
 
 import com.fishing.logbook.domain.Follow
+import com.fishing.logbook.domain.Visibility
 import com.fishing.logbook.repository.FollowRepository
 import com.fishing.logbook.repository.TripRepository
 import com.fishing.logbook.repository.UserRepository
@@ -12,7 +13,8 @@ import org.springframework.web.bind.annotation.*
 data class UserProfile(
     val userId: Long,
     val nickname: String,
-    val tripCount: Int,
+    /** 본인이면 전체 출조 수, 남이면 공개 조행 수 (비공개 조행 존재를 드러내지 않음) */
+    val tripCount: Long,
     val followerCount: Long,
     val followingCount: Long,
     val followedByMe: Boolean,
@@ -47,7 +49,8 @@ class FollowService(
         return UserProfile(
             userId = user.id!!,
             nickname = user.nickname,
-            tripCount = tripRepository.findByUserIdOrderByFishedAtDesc(targetUserId).size,
+            tripCount = if (me == targetUserId) tripRepository.countByUserId(targetUserId)
+            else tripRepository.countByUserIdAndVisibility(targetUserId, Visibility.PUBLIC),
             followerCount = followRepository.countByFollowingId(targetUserId),
             followingCount = followRepository.countByFollowerId(targetUserId),
             followedByMe = followRepository.existsByFollowerIdAndFollowingId(me, targetUserId),

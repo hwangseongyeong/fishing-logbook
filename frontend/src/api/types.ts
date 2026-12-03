@@ -34,6 +34,8 @@ export interface TripRequest {
 
 export interface TripResponse {
   id: number
+  authorId: number
+  authorNickname: string
   title: string
   fishedAt: string
   placeName: string | null
@@ -52,6 +54,14 @@ export interface TripResponse {
   gears: string[]
   catches: CatchDto[]
   totalCatchCount: number
+  /** 상세 조회에서만 채워짐 */
+  social: TripSocial | null
+}
+
+export interface TripSocial {
+  likeCount: number
+  commentCount: number
+  likedByMe: boolean
 }
 
 export interface StatsResponse {
@@ -80,4 +90,53 @@ export interface SpotSummary {
   tripCount: number
   totalCatchCount: number
   topSpecies: { species: string; count: number }[]
+}
+
+/** /api/feed, /api/feed/following, /api/users/{id}/trips — 공개 조행 카드 */
+export interface FeedItem {
+  tripId: number
+  authorId: number
+  authorNickname: string
+  title: string
+  fishedAt: string
+  placeName: string | null
+  latitude: number | null
+  longitude: number | null
+  topSpecies: string[]
+  totalCatchCount: number
+  thumbnailUrl: string | null
+  likeCount: number
+  commentCount: number
+  likedByMe: boolean
+}
+
+export interface PagedFeed {
+  items: FeedItem[]
+  page: number
+  size: number
+  totalElements: number
+  hasNext: boolean
+}
+
+export interface LikeResult {
+  liked: boolean
+  likeCount: number
+}
+
+export interface CommentResponse {
+  id: number
+  authorId: number
+  authorNickname: string
+  content: string
+  /** Instant (UTC, ISO-8601) */
+  createdAt: string
+}
+
+export interface UserProfile {
+  userId: number
+  nickname: string
+  tripCount: number
+  followerCount: number
+  followingCount: number
+  followedByMe: boolean
 }
