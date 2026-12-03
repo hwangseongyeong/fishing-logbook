@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import KakaoMap, { type MapMarker } from '../components/KakaoMap'
-import { hasKakaoKey } from '../lib/kakao'
+import { hasKakaoKey, loadKakaoMaps } from '../lib/kakao'
 import { distanceKm, formatKm, getCurrentPosition, inBounds, type Bounds, type LatLng } from '../lib/geo'
 
 type Mode = 'trips' | 'spots'
@@ -13,6 +13,8 @@ const KOREA: LatLng = { lat: 35.9, lng: 127.8 }
 const KOREA_LEVEL = 13
 const MY_LEVEL = 8
 const MAX_RADIUS_KM = 100
+/** 첫 위치를 이만큼만 기다리고 지도 · 조회를 시작 */
+const LOCATE_WAIT_MS = 5_000
 
 const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d
 
@@ -32,6 +34,8 @@ export default function MapPage() {
     bounds: null,
   })
   const [myLocation, setMyLocation] = useState<LatLng | null>(null)
+  /** 첫 위치 확인이 끝났는지 (성공 · 실패 무관). 끝나기 전엔 지도도 조회도 시작하지 않는다 */
+  const [located, setLocated] = useState(false)
   const [locError, setLocError] = useState<string | null>(null)
   const [focus, setFocus] = useState<(LatLng & { seq: number; level?: number }) | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -46,11 +50,24 @@ export default function MapPage() {
         if (!withMap) setView((v) => ({ ...v, center: pos }))
       })
       .catch((e: Error) => setLocError(e.message))
+      .finally(() => setLocated(true))
   }, [withMap])
 
   useEffect(() => {
     locate()
   }, [locate])
+
+  // 권한 팝업을 무시하면 위치 요청이 끝나지 않는다(브라우저 timeout 은 팝업 대기를 세지 않음).
+  // 오래 기다리지 않고 전국 화면으로 시작하고, 위치가 늦게 오면 그때 지도가 이동한다(focus).
+  useEffect(() => {
+    const t = setTimeout(() => setLocated(true), LOCATE_WAIT_MS)
+    return () => clearTimeout(t)
+  }, [])
+
+  // 위치 권한 · GPS 를 기다리는 동안 SDK 는 미리 받아 둔다 (실패는 KakaoMap 이 보여줌)
+  useEffect(() => {
+    if (hasKakaoKey()) loadKakaoMaps().catch(() => {})
+  }, [])
 
   const onViewChange = useCallback((center: LatLng, radiusKm: number, bounds: Bounds) => {
     setView({ center, radiusKm: Math.min(MAX_RADIUS_KM, Math.max(1, radiusKm)), bounds })
@@ -61,16 +78,17 @@ export default function MapPage() {
   const qLng = round(view.center.lng, 3)
   const qRadius = Math.ceil(view.radiusKm * 2) / 2
 
+  // 조회 기준점이 정해졌는지: 지도면 첫 화면 영역을 받은 뒤(지도는 위치 확인 뒤에 만들어짐), 아니면 위치 확인 뒤.
+  // 이게 없으면 위치를 받기 전 한반도 중심 기준 조회가 먼저 나간다.
+  const viewReady = withMap ? view.bounds !== null : located
+
   const nearby = useQuery({
     queryKey: ['map', 'nearby', qLat, qLng, qRadius],
     queryFn: () => api.nearby(qLat, qLng, qRadius),
-    enabled: mode === 'trips',
+    enabled: mode === 'trips' && viewReady,
     placeholderData: keepPreviousData,
   })
   const spots = useQuery({ queryKey: ['spots'], queryFn: api.spots, enabled: mode === 'spots' })
-  // 내 조행이면 상세로 이동 가능 (/api/trips/{id} 는 본인 것만 조회됨)
-  const myTrips = useQuery({ queryKey: ['trips', 'me'], queryFn: api.myTrips })
-  const myTripIds = useMemo(() => new Set(myTrips.data?.map((t) => t.id)), [myTrips.data])
 
   const isVisible = useCallback(
     (p: LatLng, km: number) => (view.bounds ? inBounds(p, view.bounds) : km <= view.radiusKm),
@@ -122,7 +140,7 @@ export default function MapPage() {
     setFocus((f) => ({ ...at, seq: (f?.seq ?? 0) + 1 }))
   }
 
-  const loading = mode === 'trips' ? nearby.isFetching : spots.isFetching
+  const loading = mode === 'trips' ? !viewReady || nearby.isFetching : spots.isFetching
   const error = mode === 'trips' ? nearby.error : spots.error
   const count = mode === 'trips' ? visibleTrips.length : visibleSpots.length
 
@@ -130,10 +148,12 @@ export default function MapPage() {
     <div className="-mx-4 -mt-4">
       {/* 지도 */}
       <div className="relative h-[50dvh] bg-slate-100">
-        {hasKakaoKey() ? (
+        {hasKakaoKey() && !located ? (
+          <div className="flex h-full items-center justify-center text-sm text-slate-500">📍 내 위치 확인 중…</div>
+        ) : hasKakaoKey() ? (
           <KakaoMap
-            initialCenter={KOREA}
-            initialLevel={KOREA_LEVEL}
+            initialCenter={myLocation ?? KOREA}
+            initialLevel={myLocation ? MY_LEVEL : KOREA_LEVEL}
             markers={markers}
             selectedId={selectedId}
             myLocation={myLocation}
@@ -169,7 +189,7 @@ export default function MapPage() {
           <span className="text-slate-500">
             {withMap ? '지도 화면 안' : `${myLocation ? '내 위치' : '기본 위치'} 반경 ${formatKm(view.radiusKm)}`}
             {' · '}
-            {mode === 'trips' ? `공개 조행 ${count}건` : `포인트 ${count}곳`}
+            {mode === 'trips' ? (viewReady ? `공개 조행 ${count}건` : '공개 조행') : `포인트 ${count}곳`}
           </span>
           {loading && <span className="text-xs text-slate-400">불러오는 중…</span>}
         </div>
@@ -210,12 +230,10 @@ export default function MapPage() {
                         {p.placeName ?? '장소 미기재'} · {p.totalCatchCount}마리
                         {p.topSpecies.length > 0 && ` · ${p.topSpecies.join(', ')}`}
                       </p>
-                      {myTripIds.has(p.tripId) && (
-                        <Link to={`/trips/${p.tripId}`} onClick={(e) => e.stopPropagation()}
-                          className="mt-1 inline-block text-sm font-semibold text-sea-700">
-                          내 조행 보기 →
-                        </Link>
-                      )}
+                      <Link to={`/trips/${p.tripId}`} onClick={(e) => e.stopPropagation()}
+                        className="mt-1 inline-block text-sm font-semibold text-sea-700">
+                        자세히 보기 →
+                      </Link>
                     </button>
                   </li>
                 )
